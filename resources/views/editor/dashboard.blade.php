@@ -2,20 +2,6 @@
 
 @section('titulo', 'Panel Editor - Gestión Integral')
 
-@section('sidebar')
-<div class="sidebar bg-warning text-dark h-100 p-3" style="min-height: 100vh;">
-    <div class="text-center mb-4">
-        <h4 class="fw-bold m-0">Mundial <span class="text-success">360</span></h4>
-        <span class="badge bg-dark mt-2 px-3 rounded-pill">EDITOR</span>
-    </div>
-    <hr class="border-dark">
-    <nav class="nav flex-column gap-2">
-        <a class="nav-link text-dark fw-bold active" href="/editor/dashboard"><i class="bi bi-speedometer2 me-2"></i> Mi Dashboard</a>
-        <a class="nav-link text-dark" href="/"><i class="bi bi-arrow-left-circle-fill me-2"></i> Volver al Blog</a>
-    </nav>
-</div>
-@endsection
-
 @section('contenido')
 <div class="container-fluid p-0">
     
@@ -42,13 +28,13 @@
                             @csrf
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">Título del Artículo</label>
-                                <input type="text" name="titulo" class="form-control form-control-sm" required placeholder="Ej: Histórico triunfo argentino">
+                                <input type="text" name="titulo" class="form-control form-control-sm" value="{{ old('titulo') }}" maxlength="255" required placeholder="Ej: Histórico triunfo argentino">
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">Categoría Relacionada</label>
                                 <select name="category_id" class="form-select form-select-sm" required>
                                     @forelse($categorias as $cat)
-                                        <option value="{{ $cat->id }}">{{ $cat->nombre }}</option>
+                                        <option value="{{ $cat->id }}" {{ old('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
                                     @empty
                                         <option value="">Cargá una categoría en la otra pestaña</option>
                                     @endforelse
@@ -58,17 +44,28 @@
                                 <label class="form-label small fw-semibold">Estado</label>
                                 <select name="estado" class="form-select form-select-sm">
                                     <option value="publicado">Publicado</option>
-                                    <option value="borrador">Borrador</option>
+                                    <option value="borrador" {{ old('estado') == 'borrador' ? 'selected' : '' }}>Borrador</option>
                                 </select>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">URL de la Imagen</label>
-                                <input type="url" name="imagen_url" class="form-control form-control-sm" placeholder="https://images.unsplash.com/...">
+                                <input type="text" name="imagen_url" class="form-control form-control-sm" value="{{ old('imagen_url') }}" placeholder="https://... o img/foto.jpg">
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">Cuerpo de la Nota</label>
-                                <textarea name="contenido" class="form-control form-control-sm" rows="4" required placeholder="Escribí acá..."></textarea>
+                                <textarea name="contenido" class="form-control form-control-sm" rows="4" required placeholder="Escribí acá...">{{ old('contenido') }}</textarea>
                             </div>
+                            @if($etiquetas->isNotEmpty())
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold d-block">Etiquetas</label>
+                                    @foreach($etiquetas as $tag)
+                                        <div class="form-check form-check-inline small">
+                                            <input class="form-check-input" type="checkbox" name="tags[]" value="{{ $tag->id }}" id="tag-nuevo-{{ $tag->id }}" {{ in_array($tag->id, old('tags', [])) ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="tag-nuevo-{{ $tag->id }}">#{{ $tag->nombre }}</label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                             <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold rounded-pill shadow-sm">Subir Nota</button>
                         </form>
                     </div>
@@ -80,7 +77,9 @@
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-4">Título</th>
+                                        <th>Categoría</th>
                                         <th>Estado</th>
+                                        <th><i class="bi bi-chat"></i></th>
                                         <th class="text-end pe-4">Acciones</th>
                                     </tr>
                                 </thead>
@@ -88,23 +87,28 @@
                                     @forelse($posts as $post)
                                     <tr>
                                         <td class="ps-4 fw-semibold text-dark">{{ $post->titulo }}</td>
+                                        <td class="small">{{ $post->category->nombre }}</td>
                                         <td><span class="badge bg-{{ $post->estado == 'publicado' ? 'success' : 'secondary' }}">{{ $post->estado }}</span></td>
+                                        <td class="small">{{ $post->comments_count }}</td>
                                         <td class="text-end pe-4 text-nowrap">
-                                            <a href="{{ route('editor.posts.edit', $post->id) }}" class="btn btn-sm btn-outline-warning border-0 me-1" title="Editar Crónica">
+                                            <a href="{{ route('public.detalle', $post) }}" target="_blank" class="btn btn-sm btn-outline-secondary border-0 me-1" title="Ver nota">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </a>
+                                            <a href="{{ route('editor.posts.edit', $post) }}" class="btn btn-sm btn-outline-warning border-0 me-1" title="Editar Crónica">
                                                 <i class="bi bi-pencil-fill me-1"></i> Editar
                                             </a>
 
-                                            <form action="{{ route('editor.comentarios.destroy', $post->id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Estás seguro de que querés eliminar los comentarios de esta nota?');">
+                                            <form action="{{ route('editor.posts.destroy', $post) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Seguro que querés eliminar esta nota? Se borran también sus comentarios.');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="Limpiar comentarios">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="Eliminar nota">
                                                     <i class="bi bi-trash3-fill"></i>
                                                 </button>
                                             </form>
                                         </td>
                                     </tr>
                                     @empty
-                                    <tr><td colspan="3" class="text-center py-4 text-muted">No redactaste ninguna crónica todavía.</td></tr>
+                                    <tr><td colspan="5" class="text-center py-4 text-muted">No redactaste ninguna crónica todavía.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -121,7 +125,7 @@
                         <h5 class="fw-bold text-dark mb-3"><i class="bi bi-folder-plus text-warning me-2"></i>Gestión de Categorías</h5>
                         <form action="{{ route('editor.categorias.store') }}" method="POST" class="d-flex gap-2 mb-4">
                             @csrf
-                            <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ej: Eliminatorias">
+                            <input type="text" name="name" class="form-control form-control-sm" maxlength="100" required placeholder="Ej: Eliminatorias">
                             <button type="submit" class="btn btn-warning btn-sm fw-bold px-3 rounded-pill shadow-sm">Añadir</button>
                         </form>
                         
@@ -130,7 +134,7 @@
                             @foreach($categorias as $cat)
                                 <li class="list-group-item d-flex justify-content-between align-items-center bg-light border-0 mb-2 rounded-3">
                                     <span><i class="bi bi-tag-fill text-warning me-2"></i>{{ $cat->nombre }}</span>
-                                    <form action="{{ route('editor.categorias.destroy', $cat->id) }}" method="POST" onsubmit="return confirm('¿De verdad querés eliminar esta categoría?');">
+                                    <form action="{{ route('editor.categorias.destroy', $cat) }}" method="POST" onsubmit="return confirm('¿De verdad querés eliminar esta categoría?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm text-danger border-0 p-0 bg-transparent"><i class="bi bi-trash3-fill"></i></button>
@@ -146,7 +150,7 @@
                         <h5 class="fw-bold text-dark mb-3"><i class="bi bi-bookmark-plus text-warning me-2"></i>Gestión de Etiquetas (Tags)</h5>
                         <form action="{{ route('editor.etiquetas.store') }}" method="POST" class="d-flex gap-2 mb-4">
                             @csrf
-                            <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ej: Scaloneta">
+                            <input type="text" name="name" class="form-control form-control-sm" maxlength="50" required placeholder="Ej: Scaloneta">
                             <button type="submit" class="btn btn-warning btn-sm fw-bold px-3 rounded-pill shadow-sm">Añadir</button>
                         </form>
                         
@@ -155,7 +159,7 @@
                             @forelse($etiquetas as $tag)
                                 <div class="badge bg-dark text-white p-2 d-flex align-items-center gap-2 rounded-pill shadow-sm">
                                     <span>#{{ $tag->nombre }}</span>
-                                    <form action="{{ route('editor.etiquetas.destroy', $tag->id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar esta etiqueta?');">
+                                    <form action="{{ route('editor.etiquetas.destroy', $tag) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar esta etiqueta?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm p-0 m-0 text-danger border-0 bg-transparent line-height-1"><i class="bi bi-x-circle-fill"></i></button>
@@ -185,11 +189,11 @@
                         <tbody>
                             @forelse($comentarios as $com)
                             <tr>
-                                <td class="ps-4 fw-bold text-secondary">{{ optional($com)->usuario ?? 'Anónimo' }}</td>
-                                <td class="fst-italic">"{{ $com->contenido ?? '' }}"</td>
-                                <td><span class="badge bg-light text-dark border">{{ $com->post ?? 'General' }}</span></td>
+                                <td class="ps-4 fw-bold text-secondary">{{ $com->user->name }}</td>
+                                <td class="fst-italic">"{{ $com->contenido }}"</td>
+                                <td><span class="badge bg-light text-dark border">{{ Str::limit($com->post->titulo, 35) }}</span></td>
                                 <td class="text-end pe-4">
-                                    <form action="{{ route('editor.comentarios.destroy', $com->id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Confirmás que querés eliminar este comentario de la plataforma?');">
+                                    <form action="{{ route('editor.comentarios.destroy', $com) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Confirmás que querés eliminar este comentario de la plataforma?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger border-0">
@@ -200,7 +204,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="4" class="text-center py-4 text-muted">No hay comentarios en la plataforma en este momento.</td>
+                                <td colspan="4" class="text-center py-4 text-muted">Todavía no hay comentarios en tus notas.</td>
                             </tr>
                             @endforelse
                         </tbody>

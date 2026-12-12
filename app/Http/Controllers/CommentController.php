@@ -2,30 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Post;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class CommentController extends Controller
 {
-   public function store(Request $request)
-{
-    $request->validate([
-        'post_id' => 'required|integer',
-        'contenido' => 'required|string|max:1000'
-    ]);
+    public function store(Request $request)
+    {
+        $request->validate([
+            'post_id' => 'required|integer|exists:posts,id',
+            'contenido' => 'required|string|max:1000'
+        ]);
 
-    // Aca   guardo directo con estado 'aprobado', el admin y el editor en caso de que no les guste lo veran cuando puedan y si quieren lo borran
-    DB::table('comments')->insert([
-        'post_id' => $request->post_id,
-        'user_id' => auth()->id(), 
-        'contenido' => $request->contenido,
-        'estado' => 'aprobado', 
-        'created_at' => now(),
-        'updated_at' => now()
-    ]);
+        // solo se puede comentar en notas publicadas
+        $post = Post::publicados()->findOrFail($request->post_id);
 
-    return redirect()->back()->with('success', '¡Tu comentario fue publicado con éxito en la tribuna!');
-}
+        // Aca guardo directo con estado 'aprobado', el admin y el editor en caso de que no les guste lo veran cuando puedan y si quieren lo borran
+        $post->comments()->create([
+            'user_id' => auth()->id(),
+            'contenido' => $request->contenido,
+            'estado' => 'aprobado',
+        ]);
 
-     
+        return redirect()->back()->with('success', '¡Tu comentario fue publicado con éxito en la tribuna!');
+    }
 }

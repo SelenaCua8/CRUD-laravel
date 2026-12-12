@@ -2,50 +2,51 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Category;
 use App\Models\Post;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class PublicController extends Controller
 {
-    // Portada principal: Trae los posts para el welcome
+    // Portada principal: Trae los posts publicados para el welcome
     public function index()
     {
-        $posts = Post::where('estado', 'publicado')->latest()->get();
-        // Traemos las categorías para el menú de filtros
-        $categorias = DB::table('categories')->get(); 
-        
-        return view('welcome', compact('posts', 'categorias'));
+        $posts = Post::publicados()
+            ->with('category')
+            ->latest()
+            ->paginate(6);
+
+        return view('welcome', compact('posts'));
     }
 
-    // Detalle de una publicación específica con sus comentarios aprobados
-    public function show($id)
+    // Detalle de una publicación con sus comentarios aprobados
+    public function show(Post $post)
     {
-        // 1. Buscamos el post por ID
-        $post = Post::findOrFail($id);
+        // si es borrador solo lo ve el autor o el admin, para el resto no existe
+        if ($post->estado !== 'publicado' && !Gate::allows('verBorrador', $post)) {
+            abort(404);
+        }
 
-        // 2. Trae los comentarios del post, es si esta aprobado o no, pero para mas adelante para el final
-        $comentarios = DB::table('comments')
-            ->join('users', 'comments.user_id', '=', 'users.id')
-            ->where('comments.post_id', $id)
-            ->where('comments.estado', 'aprobado') 
-            ->select('comments.*', 'users.name as nombre_usuario')
-            ->orderBy('comments.created_at', 'desc')
+        $post->load(['category', 'user', 'tags']);
+
+        // usando la relacion del modelo en vez del join a mano
+        $comentarios = $post->comments()
+            ->where('estado', 'aprobado')
+            ->with('user')
+            ->latest()
             ->get();
 
         return view('public.detalle', compact('post', 'comentarios'));
     }
 
     // Listado de publicaciones filtradas por categoría
-    public function categoria($id)
+    public function categoria(Category $categoria)
     {
-        $categoria = DB::table('categories')->where('id', $id)->first();
-        
-        if (!$categoria) {
-            return redirect('/')->with('error', 'Categoría no encontrada.');
-        }
+        $posts = $categoria->posts()
+            ->publicados()
+            ->latest()
+            ->get();
 
-        $posts = Post::where('category_id', $id)->where('estado', 'publicado')->get();
         return view('public.categoria', compact('posts', 'categoria'));
     }
 }

@@ -2,22 +2,6 @@
 
 @section('titulo', 'Dashboard Administrador')
 
-@section('sidebar')
-<div class="sidebar sidebar-admin">
-    <div class="text-center mb-4 px-3">
-        <h4 class="fw-bold m-0 text-white">Mundial <span class="text-dark">360</span></h4>
-        <span class="badge badge-admin mt-2">ADMINISTRADOR</span>
-    </div>
-    <hr class="text-white-50">
-    <nav class="nav flex-column">
-        <a class="nav-link active" href="{{ route('admin.dashboard') }}"><i class="bi bi-people"></i> Gestión Usuarios</a>
-        <a class="nav-link" href="{{ route('admin.posts') }}"><i class="bi bi-newspaper"></i> Supervisar Posts</a>
-        <a class="nav-link" href="{{ route('admin.comentarios') }}"><i class="bi bi-chat-left-text"></i> Moderar Comentarios</a>
-        <a class="nav-link" href="/"><i class="bi bi-arrow-left-circle"></i> Volver al Blog</a>
-    </nav>
-</div>
-@endsection
-
 @section('contenido')
 <div class="row g-3 mb-4">
     <div class="col-md-4">
@@ -86,22 +70,32 @@
                         <td class="fw-semibold text-dark">{{ $user->name }}</td>
                         <td>{{ $user->email }}</td>
                         <td>
-                            @if($user->role_id == 1)
-                                <span class="badge badge-admin fs-7 rounded-pill">Administrador</span>
-                            @elseif($user->role_id == 2)
-                                <span class="badge badge-editor fs-7 rounded-pill text-dark">Editor</span>
+                            {{-- el admin puede cambiar el rol de cualquiera menos el suyo --}}
+                            @if($user->id === auth()->id())
+                                <span class="badge badge-admin fs-7 rounded-pill">{{ $user->role->nombre }} (vos)</span>
                             @else
-                                <span class="badge badge-espectador fs-7 rounded-pill">Espectador</span>
+                                <form action="{{ route('admin.users.rol', $user) }}" method="POST" class="d-flex gap-1">
+                                    @csrf
+                                    @method('PATCH')
+                                    <select name="role_id" class="form-select form-select-sm" style="max-width: 150px;">
+                                        @foreach($roles as $rol)
+                                            <option value="{{ $rol->id }}" {{ $user->role_id === $rol->id ? 'selected' : '' }}>{{ $rol->nombre }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Guardar rol"><i class="bi bi-check-lg"></i></button>
+                                </form>
                             @endif
                         </td>
                         <td class="text-end pe-4">
-                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Seguro que querés eliminar este usuario?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle p-2">
-                                    <i class="bi bi-trash3-fill"></i>
-                                </button>
-                            </form>
+                            @if($user->id !== auth()->id())
+                                <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Seguro que querés eliminar este usuario? Se borran también sus notas y comentarios.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle p-2">
+                                        <i class="bi bi-trash3-fill"></i>
+                                    </button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                     @endforeach
