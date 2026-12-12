@@ -4,7 +4,7 @@ Blog de noticias de fútbol hecho con **Laravel 12**. Tiene tres roles (**Admini
  
 Lo hice como trabajo final de la materia Producción Web (Analista de Sistemas).
  
-![Portada](docs/capturas/portada.jpg)
+![Mundial 360](public/img/campeones-qatar.jpg)
  
 ## Funcionalidades
  
@@ -54,8 +54,8 @@ tests/Feature/           RolesYPermisosTest, CrudBlogTest
 ## Instalación
  
 ```bash
-git clone https://github.com/SelenaCua8/blog-futbol.git
-cd blog-futbol
+git clone https://github.com/SelenaCua8/CRUD-laravel.git
+cd CRUD-laravel
 composer install
 cp .env.example .env
 php artisan key:generate
@@ -86,20 +86,6 @@ php artisan test
  
 Los tests usan SQLite en memoria, así que no tocan tu base.
  
-## Capturas
- 
-| Panel Admin | Reportes |
-| --- | --- |
-| ![Admin](docs/capturas/admin-usuarios.jpg) | ![Reportes](docs/capturas/admin-reportes.jpg) |
- 
-| Panel Editor | Panel Espectador |
-| --- | --- |
-| ![Editor](docs/capturas/editor-publicaciones.jpg) | ![Espectador](docs/capturas/espectador.jpg) |
- 
-| Crónicas | Nota con comentarios |
-| --- | --- |
-| ![Crónicas](docs/capturas/cronicas.jpg) | ![Detalle](docs/capturas/detalle-comentarios.jpg) |
- 
 ## Contenido de ejemplo
  
 El seeder carga 12 notas publicadas y 1 borrador, con datos del Mundial 2026 y la historia de la Selección. Las fotos están en `public/img/`. El editor también puede usarlas poniendo `img/nombre.jpg` en el campo de imagen.
@@ -118,4 +104,3 @@ Categorías: *Selección Argentina*, *Mundial 2026* e *Historias de los Mundiale
 ---
  
 Hecho por **Selena Cuadra** · [GitHub](https://github.com/SelenaCua8)
- 
